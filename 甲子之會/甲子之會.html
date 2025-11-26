@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>甲子之會：啟蒙一甲子 台中探師之旅</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+            /* 微調背景為漸層，讓白色蒲公英更明顯 */
+            background: linear-gradient(135deg, #89bdd3 0%, #fdf6e3 60%);
+            background-attachment: fixed;
+            color: #4a4a4a;
+        }
+        h1, h2, h3, .serif {
+            font-family: 'Noto Serif TC', serif;
+        }
+        
+        /* 3D Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none; /* 讓點擊事件穿透 */
+        }
+
+        /* 3D Card Effect */
+        .card-container {
+            perspective: 1000px;
+        }
+        .info-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .info-card:hover {
+            transform: translateY(-10px) rotateX(2deg) rotateY(2deg);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+        }
+
+        /* Timeline Line */
+        .timeline-line {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent, #d4af37, #d4af37, transparent);
+            z-index: 0;
+        }
+
+        /* Animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.8s ease-out forwards;
+        }
+
+        /* Music Button Animation */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .music-spin {
+            animation: spin-slow 4s linear infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d4af37; 
+            border-radius: 5px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #b8860b; 
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-gold:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.6);
+        }
+        
+        /* Welcome Overlay */
+        #welcome-overlay {
+            backdrop-filter: blur(5px);
+        }
+
+        /* Mobile Adjustments for Timeline */
+        @media (max-width: 768px) {
+            .timeline-line {
+                left: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Welcome Overlay (進入網頁按鈕) -->
+    <div id="welcome-overlay" class="fixed inset-0 z-[100] bg-[#fdf6e3] flex flex-col items-center justify-center transition-opacity duration-1000">
+        <div class="text-center p-8 max-w-lg animate-fade-in-up">
+            <div class="mb-6 text-yellow-600 text-5xl">
+                <i class="fas fa-seedling"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-[#5d4037] mb-4 serif tracking-wide">甲子之會</h1>
+            <p class="text-xl text-gray-600 mb-10">啟蒙一甲子 · 台中探師之旅</p>
+            
+            <button id="enter-btn" class="bg-gradient-to-r from-teal-500 to-emerald-600 text-white font-bold py-4 px-12 rounded-full shadow-xl text-xl hover:scale-110 transition-transform duration-300 ring-4 ring-emerald-100">
+                <i class="fas fa-door-open mr-2"></i> 開啟時光旅程
+            </button>
+            <p class="mt-6 text-gray-400 text-xs">點擊按鈕開啟音樂並進入網頁</p>
+        </div>
+    </div>
+
+    <!-- Lightbox Overlay (放大圖片檢視器) -->
+    <div id="lightbox" class="fixed inset-0 z-[200] bg-black/90 hidden flex items-center justify-center opacity-0 transition-opacity duration-300 cursor-zoom-out">
+        <div class="relative max-w-5xl w-full p-4 flex flex-col items-center">
+            <!-- 關閉按鈕 -->
+            <button id="lightbox-close" class="absolute -top-12 right-4 text-white/80 hover:text-white text-4xl focus:outline-none transition-colors">
+                <i class="fas fa-times-circle"></i>
+            </button>
+            
+            <!-- 圖片容器 -->
+            <img id="lightbox-img" src="" alt="放大照片" class="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl border-4 border-white transform scale-95 transition-transform duration-300 cursor-default">
+            
+            <!-- 說明文字，動態更新 -->
+            <p id="lightbox-caption" class="text-white/70 mt-4 text-lg font-['Zen_Maru_Gothic'] tracking-widest"></p>
+        </div>
+    </div>
+
+    <!-- 3D Background Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Background Music -->
+    <audio id="bg-music" loop>
+        <source src="audio/lovelykids.mp3" type="audio/mpeg">
+        您的瀏覽器不支援音樂播放。
+    </audio>
+
+    <!-- Music Control Button -->
+    <div id="music-control" class="fixed bottom-6 right-6 z-50 cursor-pointer group hidden opacity-0 transition-opacity duration-1000">
+        <div class="relative">
+            <!-- Tooltip -->
+            <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                音樂控制
+            </div>
+            <!-- Button -->
+            <div class="w-14 h-14 bg-white rounded-full shadow-lg border-4 border-yellow-400 flex items-center justify-center hover:scale-110 transition-transform duration-300">
+                <i id="music-icon" class="fas fa-music text-yellow-600 text-2xl"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="relative z-10">
+
+        <!-- Hero Section -->
+        <section class="min-h-screen flex flex-col items-center justify-center text-center px-4 relative">
+            <div class="info-card p-10 max-w-4xl w-full floating-element relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-yellow-300 via-yellow-500 to-yellow-300"></div>
+                
+                <!-- 上方小標籤按鈕 -->
+                <a href="https://drive.google.com/file/d/1tJQ2xE_D37mu8cQYo0hnenpkXrGQKqlP/view?usp=sharing" target="_blank" class="inline-block py-3 px-6 rounded-full bg-gradient-to-r from-teal-500 to-emerald-600 text-white text-base font-bold mb-6 tracking-wider shadow-xl transform transition-all duration-300 hover:scale-110 hover:shadow-2xl cursor-pointer border-2 border-white animate-pulse decoration-none">
+                    <i class="fas fa-book-open mr-2 text-yellow-200"></i>
+                    <span class="border-b-2 border-transparent hover:border-yellow-200">點此開啟：我們的遠足手冊</span>
+                    <i class="fas fa-hand-pointer ml-2 text-yellow-200"></i>
+                </a>
+                
+                <h1 class="text-5xl md:text-7xl font-bold text-gray-800 mb-4 serif tracking-wide" style="color: #5d4037;">
+                    甲子之會
+                </h1>
+                <h2 class="text-2xl md:text-4xl text-yellow-700 mb-8 font-medium serif">
+                    啟蒙一甲子 台中探師之旅
+                </h2>
+                
+                <div class="flex flex-col md:flex-row justify-center items-center gap-6 text-lg text-gray-600 mb-8">
+                    <div class="flex items-center gap-2">
+                        <i class="far fa-calendar-alt text-2xl text-yellow-600"></i>
+                        <span class="font-bold">2026年1月3日 (星期六)</span>
+                    </div>
+                    <div class="hidden md:block text-gray-300">|</div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-map-marked-alt text-2xl text-yellow-600"></i>
+                        <span>台北 ➔ 台中</span>
+                    </div>
+                </div>
+
+                <!-- 倒數計時器 -->
+                <div class="mb-10">
+                    <p class="text-sm text-yellow-800 mb-3 font-bold tracking-widest uppercase opacity-80">- 距離相聚還有 -</p>
+                    <div id="countdown" class="flex flex-wrap justify-center gap-3 md:gap-6">
+                        <!-- Days -->
+                        <div class="flex flex-col items-center bg-white/60 backdrop-blur-md p-3 md:p-4 rounded-2xl shadow-lg border border-white/50 w-20 md:w-24 animate-fade-in-up">
+                            <span id="days" class="text-2xl md:text-4xl font-bold text-yellow-700 font-mono leading-none">00</span>
+                            <span class="text-xs text-gray-600 font-bold mt-1">天</span>
+                        </div>
+                        <!-- Hours -->
+                        <div class="flex flex-col items-center bg-white/60 backdrop-blur-md p-3 md:p-4 rounded-2xl shadow-lg border border-white/50 w-20 md:w-24 animate-fade-in-up">
+                            <span id="hours" class="text-2xl md:text-4xl font-bold text-yellow-700 font-mono leading-none">00</span>
+                            <span class="text-xs text-gray-600 font-bold mt-1">時</span>
+                        </div>
+                        <!-- Minutes -->
+                        <div class="flex flex-col items-center bg-white/60 backdrop-blur-md p-3 md:p-4 rounded-2xl shadow-lg border border-white/50 w-20 md:w-24 animate-fade-in-up">
+                            <span id="minutes" class="text-2xl md:text-4xl font-bold text-yellow-700 font-mono leading-none">00</span>
+                            <span class="text-xs text-gray-600 font-bold mt-1">分</span>
+                        </div>
+                        <!-- Seconds -->
+                        <div class="flex flex-col items-center bg-white/60 backdrop-blur-md p-3 md:p-4 rounded-2xl shadow-lg border border-white/50 w-20 md:w-24 animate-fade-in-up">
+                            <span id="seconds" class="text-2xl md:text-4xl font-bold text-yellow-700 font-mono leading-none">00</span>
+                            <span class="text-xs text-gray-600 font-bold mt-1">秒</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-gray-600 leading-relaxed max-w-2xl mx-auto italic mb-6">
+                    「六十年的歲月，沖不淡我們的思念。<br>
+                    讓我們一起坐上時光機，回到最純真的年代，重溫師生情誼。」
+                </div>
+
+                <!-- 懷舊老照片區塊 (拍立得風格) - 增加 lightbox-trigger class -->
+                <div class="lightbox-trigger relative w-full max-w-lg mx-auto mb-12 group cursor-pointer perspective-1000" title="點擊放大" data-caption="那一年，我們的笑容">
+                    <!-- 裝飾用紙膠帶 -->
+                    <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-32 h-8 bg-yellow-100/90 rotate-2 shadow-sm z-20 border border-yellow-200/50"></div>
+                    
+                    <!-- 照片卡片 -->
+                    <div class="bg-white p-4 pb-16 shadow-xl border border-gray-100 transform -rotate-2 transition-all duration-500 ease-out group-hover:rotate-0 group-hover:scale-105 group-hover:shadow-2xl relative z-10 rounded-sm">
+                        
+                        <div class="overflow-hidden bg-gray-100 relative aspect-[16/10] filter sepia-[0.2] group-hover:sepia-0 transition-all duration-500 rounded-sm border border-gray-200">
+                            <!-- 本地路徑 -->
+                            <img src="images/littlelove.png" 
+                                 alt="小學合照" 
+                                 class="absolute top-0 left-0 w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-300">
+                            
+                            <!-- 如果沒有照片時的提示文字 - 更新為放大提示 -->
+                            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/10">
+                                <span class="bg-white/80 px-4 py-2 rounded-full text-sm font-bold text-gray-700 shadow-sm backdrop-blur-sm">
+                                    <i class="fas fa-search-plus mr-2"></i>點擊放大觀看
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- 手寫字體說明 -->
+                        <div class="absolute bottom-4 left-0 w-full text-center font-['Zen_Maru_Gothic'] text-gray-500 text-xl tracking-widest handwriting transform rotate-1">
+                            <span class="border-b border-gray-300 pb-1">那一年，我們的笑容</span> 🌸
+                        </div>
+                    </div>
+                    
+                    <!-- 裝飾用貼紙 -->
+                    <div class="absolute -bottom-4 -right-4 text-4xl transform -rotate-12 z-20 drop-shadow-md">✨</div>
+                </div>
+
+                <!-- 按鈕區塊 -->
+                <div class="flex flex-col md:flex-row gap-4 justify-center w-full">
+                    <a href="#registration" class="btn-gold text-white font-bold py-4 px-10 rounded-full shadow-lg text-xl inline-flex items-center gap-3 justify-center z-10">
+                        <i class="fas fa-pencil-alt"></i> 立即報名
+                    </a>
+                    <a href="https://drive.google.com/file/d/1tJQ2xE_D37mu8cQYo0hnenpkXrGQKqlP/view?usp=sharing" target="_blank" class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-2 border-white font-bold py-4 px-10 rounded-full shadow-lg text-xl inline-flex items-center gap-3 justify-center transform transition-all hover:scale-105 hover:shadow-emerald-500/50 hover:from-teal-700 hover:to-emerald-700 z-10">
+                        <i class="fas fa-book-reader"></i> 閱讀手冊
+                    </a>
+                </div>
+            </div>
+
+            <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce text-yellow-700">
+                <i class="fas fa-chevron-down text-3xl"></i>
+            </div>
+        </section>
+
+        <!-- Itinerary Section -->
+        <section class="py-20 px-4 max-w-6xl mx-auto relative">
+            <h2 class="text-4xl font-bold text-center text-gray-800 mb-16 serif relative inline-block left-1/2 transform -translate-x-1/2">
+                <span class="border-b-4 border-yellow-500 pb-2">探險地圖行程表</span>
+            </h2>
+
+            <div class="relative">
+                <!-- Vertical Line -->
+                <div class="timeline-line hidden md:block"></div>
+                <!-- Mobile Line -->
+                <div class="absolute left-8 top-0 bottom-0 w-1 bg-yellow-300 md:hidden"></div>
+
+                <!-- Timeline Items -->
+                
+                <!-- Stop 1: 集合 -->
+                <div class="flex flex-col md:flex-row items-center justify-between mb-16 relative group">
+                    <div class="order-1 w-full md:w-5/12"></div>
+                    <div class="z-20 flex items-center order-1 bg-yellow-500 shadow-xl w-12 h-12 rounded-full justify-center text-white absolute left-5 md:left-1/2 transform md:-translate-x-1/2 -translate-y-1/2 md:translate-y-0 mt-8 md:mt-0">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="order-1 w-full md:w-5/12 pl-20 md:pl-0 md:pr-10 text-right">
+                        <div class="info-card p-6 text-left md:text-right border-l-4 md:border-l-0 md:border-r-4 border-yellow-500">
+                            <h3 class="font-bold text-2xl text-gray-800 mb-1">第一站：集合</h3>
+                            <div class="text-yellow-600 font-bold text-xl mb-2">09:30 - 09:50</div>
+                            <div class="text-gray-600">
+                                <p class="mb-2"><i class="fas fa-map-marker-alt mr-2 text-red-500"></i>台北高鐵站 (指定閘門口)</p>
+                                <p class="mb-3">尋找熟悉的面孔、集合報到！</p>
+                                <div class="text-sm text-yellow-700 font-bold bg-yellow-50 p-2 rounded-lg border border-yellow-200 inline-block text-left md:text-right">
+                                    <i class="fas fa-ticket-alt mr-1"></i>車票出發前兩週會通知大家購買相同車廂位置
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stop 2: 出發 -->
+                <div class="flex flex-col md:flex-row items-center justify-between mb-16 relative group">
+                    <div class="order-1 w-full md:w-5/12 pl-20 md:pl-10">
+                         <div class="info-card p-6 border-l-4 border-yellow-500">
+                            <h3 class="font-bold text-2xl text-gray-800 mb-1">第二站：出發</h3>
+                            <div class="text-yellow-600 font-bold text-xl mb-2">09:55 - 10:48</div>
+                            <div class="text-gray-600">
+                                <p class="mb-1"><i class="fas fa-train mr-2 text-blue-500"></i>台灣高鐵 (暫定建議班次: 1309)</p>
+                                <p>53分鐘的談天說地時光，向台中前進！</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="z-20 flex items-center order-1 bg-yellow-500 shadow-xl w-12 h-12 rounded-full justify-center text-white absolute left-5 md:left-1/2 transform md:-translate-x-1/2">
+                        <i class="fas fa-train-subway"></i>
+                    </div>
+                    <div class="order-1 w-full md:w-5/12"></div>
+                </div>
+
+                 <!-- Stop 3: 接駁 -->
+                 <div class="flex flex-col md:flex-row items-center justify-between mb-16 relative group">
+                    <div class="order-1 w-full md:w-5/12"></div>
+                    <div class="z-20 flex items-center order-1 bg-yellow-500 shadow-xl w-12 h-12 rounded-full justify-center text-white absolute left-5 md:left-1/2 transform md:-translate-x-1/2">
+                        <i class="fas fa-bus"></i>
+                    </div>
+                    <div class="order-1 w-full md:w-5/12 pl-20 md:pl-0 md:pr-10 text-right">
+                        <div class="info-card p-6 text-left md:text-right border-l-4 md:border-l-0 md:border-r-4 border-yellow-500">
+                            <h3 class="font-bold text-2xl text-gray-800 mb-1">第三站：接駁</h3>
+                            <div class="text-yellow-600 font-bold text-xl mb-2">10:48 - 11:30</div>
+                            <div class="text-gray-600">
+                                <p class="mb-1">台中高鐵站 ➔ 搭乘專車或計程車</p>
+                                <p>抵達台中！我們的探險專車會帶我們前往下一站！</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stop 4: LUNCH (Important) -->
+                <div class="flex flex-col md:flex-row items-center justify-between mb-16 relative group">
+                    <div class="order-1 w-full md:w-5/12 pl-20 md:pl-10">
+                        <div class="info-card p-8 border-l-8 border-orange-500 bg-orange-50 transform scale-105 shadow-2xl">
+                            <div class="absolute -top-4 -right-4 bg-orange-500 text-white rounded-full p-2 w-12 h-12 flex items-center justify-center text-xl font-bold shadow-lg">
+                                <i class="fas fa-utensils"></i>
+                            </div>
+                            <h3 class="font-bold text-3xl text-gray-800 mb-2">午餐約會</h3>
+                            <div class="text-orange-600 font-bold text-xl mb-4">11:30 - 13:50</div>
+                            
+                            <div class="mb-4">
+                                <p class="font-bold text-lg text-gray-700">August Food Studio</p>
+                                <p class="text-gray-500">享受美食，暢談往事</p>
+                            </div>
+                            
+                            <!-- Google Map Button -->
+                            <a href="https://www.google.com/maps/search/?api=1&query=August+Food+Studio+英才路589巷4號" target="_blank" class="block w-full bg-white border-2 border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white font-bold py-3 px-4 rounded-xl transition duration-300 text-center flex items-center justify-center gap-2 mb-3">
+                                <i class="fas fa-location-dot"></i>
+                                開啟 Google 地圖導航
+                                <div class="text-xs font-normal opacity-75">(英才路589巷4號)</div>
+                            </a>
+
+                            <!-- Facebook Link Button -->
+                            <a href="https://www.facebook.com/augustfoodstudio" target="_blank" class="block w-full bg-white border-2 border-blue-800 text-blue-800 hover:bg-blue-800 hover:text-white font-bold py-3 px-4 rounded-xl transition duration-300 text-center flex items-center justify-center gap-2">
+                                <i class="fab fa-facebook-square text-xl"></i>
+                                參觀餐廳 Facebook 粉絲頁
+                            </a>
+                        </div>
+                    </div>
+                    <div class="z-20 flex items-center order-1 bg-orange-500 shadow-xl w-14 h-14 rounded-full justify-center text-white absolute left-4 md:left-1/2 transform md:-translate-x-1/2 border-4 border-white">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <div class="order-1 w-full md:w-5/12"></div>
+                </div>
+
+                <!-- Stop 5: 老師家 -->
+                <div class="flex flex-col md:flex-row items-center justify-between mb-16 relative group">
+                    <div class="order-1 w-full md:w-5/12"></div>
+                    <div class="z-20 flex items-center order-1 bg-pink-500 shadow-xl w-12 h-12 rounded-full justify-center text-white absolute left-5 md:left-1/2 transform md:-translate-x-1/2">
+                        <i class="fas fa-heart"></i>
+                    </div>
+                    <div class="order-1 w-full md:w-5/12 pl-20 md:pl-0 md:pr-10 text-right">
+                        <div class="info-card p-6 text-left md:text-right border-l-4 md:border-l-0 md:border-r-4 border-pink-500 bg-pink-50">
+                            <h3 class="font-bold text-2xl text-gray-800 mb-1">最重要的約定：與老師相聚</h3>
+                            <div class="text-pink-600 font-bold text-xl mb-2">14:00 - 16:30</div>
+                            <div class="text-gray-600 space-y-2">
+                                <p><span class="bg-pink-200 px-2 py-1 rounded text-xs font-bold mr-2 text-pink-700">14:00</span>溫馨問候</p>
+                                <p><span class="bg-pink-200 px-2 py-1 rounded text-xs font-bold mr-2 text-pink-700">14:30</span>回憶放映</p>
+                                
+                                <!-- 更新雲端傳情區塊：僅保留 LINE 連結按鈕 -->
+                                <div class="py-1">
+                                    <p class="mb-1"><span class="bg-pink-200 px-2 py-1 rounded text-xs font-bold mr-2 text-pink-700">15:15</span>雲端傳情</p>
+                                    <div class="text-sm text-gray-600 mt-2 ml-0 md:ml-10 bg-white/60 p-3 rounded-lg border border-pink-200 shadow-sm">
+                                        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-left md:text-right">
+                                            <div class="flex-1">
+                                                <div class="flex items-center justify-start md:justify-end gap-2 mb-1">
+                                                    <i class="fab fa-line text-green-500 text-xl"></i>
+                                                    <span class="font-bold text-gray-700">LINE 聯繫</span>
+                                                </div>
+                                                <p class="mb-0 leading-relaxed">無法參與的同學如有想透過 LINE 與老師打招呼，可以私底下聯絡：</p>
+                                            </div>
+                                            
+                                            <a href="https://line.me/ti/p/YOUR_LINE_ID" target="_blank" class="self-end md:self-auto inline-flex items-center gap-2 font-bold text-green-600 hover:text-green-800 hover:bg-green-50 px-4 py-2 rounded-full transition-colors border border-green-200 bg-white shadow-sm whitespace-nowrap">
+                                                Masky Wang <i class="fas fa-comment-dots"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <p><span class="bg-pink-200 px-2 py-1 rounded text-xs font-bold mr-2 text-pink-700">16:00</span>師生合影</p>
+                                <div class="mt-2 text-sm text-gray-500"><i class="fas fa-home mr-1"></i>王珠蓮老師家 (14樓)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stop 6: 歸途 -->
+                <div class="flex flex-col md:flex-row items-center justify-between mb-16 relative group">
+                    <div class="order-1 w-full md:w-5/12 pl-20 md:pl-10">
+                         <div class="info-card p-6 border-l-4 border-gray-500">
+                            <h3 class="font-bold text-2xl text-gray-800 mb-1">踏上歸途</h3>
+                            <div class="text-gray-600 font-bold text-xl mb-2">16:30 起</div>
+                            <div class="text-gray-600">
+                                <p class="mb-1">老師家樓下 ➔ 台中高鐵站</p>
+                                <p class="mb-3">載著滿滿的回憶，準備回家。珍重再見！</p>
+                                <div class="text-sm text-red-600 font-bold bg-red-50 p-2 rounded-lg border border-red-200">
+                                    <i class="fas fa-exclamation-circle mr-1"></i>回程車票請提前購買以免回程買不到
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="z-20 flex items-center order-1 bg-gray-500 shadow-xl w-12 h-12 rounded-full justify-center text-white absolute left-5 md:left-1/2 transform md:-translate-x-1/2">
+                        <i class="fas fa-suitcase"></i>
+                    </div>
+                    <div class="order-1 w-full md:w-5/12"></div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Video Section: 老師的影片 -->
+        <section class="py-10 px-4 max-w-5xl mx-auto relative z-10 mb-10">
+            <div class="info-card p-8 md:p-12 text-center transform hover:scale-[1.01] transition-transform duration-500 border-t-8 border-pink-400">
+                <div class="absolute -top-5 left-1/2 transform -translate-x-1/2 bg-pink-500 text-white w-12 h-12 flex items-center justify-center rounded-full shadow-lg text-xl">
+                    <i class="fas fa-video"></i>
+                </div>
+                
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4 mt-4 serif">
+                    時光放映機：老師的身影
+                </h2>
+                <p class="text-pink-600 font-bold mb-8">那一年的我們與老師，永遠的畫面</p>
+                
+                <!-- 影片替代方案：使用封面圖連結 -->
+                <div class="relative w-full overflow-hidden rounded-2xl shadow-2xl border-4 border-white group cursor-pointer" style="padding-top: 56.25%;">
+                    <a href="https://youtu.be/vWusD5lkNg8?si=Xk9PvevhVYB0hHDQ" target="_blank" class="absolute inset-0 bg-black bg-opacity-10 group-hover:bg-opacity-30 transition-all duration-300">
+                        <!-- 影片縮圖背景 -->
+                        <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('https://img.youtube.com/vi/vWusD5lkNg8/maxresdefault.jpg');"></div>
+                        
+                        <!-- 播放按鈕 -->
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-20 h-20 bg-red-600 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-red-700 transition-all duration-300">
+                                <i class="fas fa-play text-white text-3xl ml-2"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- 底部提示文字 -->
+                        <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-6 text-white text-left">
+                            <h3 class="font-bold text-lg md:text-xl mb-1">點擊播放影片</h3>
+                            <p class="text-sm opacity-90">前往 YouTube 觀看最清晰的畫質</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <p class="mt-8 text-gray-600 text-lg leading-relaxed italic border-b-2 border-pink-100 pb-4 inline-block">
+                    「有些聲音，一聽就能回到從前；有些笑容，一見就能溫暖心房。」
+                </p>
+            </div>
+        </section>
+
+        <!-- Registration Section -->
+        <section id="registration" class="py-20 px-4 relative">
+            <div class="max-w-3xl mx-auto info-card p-8 md:p-12 text-center relative overflow-hidden">
+                <!-- Decorative sticky note -->
+                <div class="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-yellow-200 px-6 py-2 shadow-md transform rotate-2">
+                    <span class="font-bold text-yellow-800">召集人的小紙條</span>
+                </div>
+
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 mt-6">活動報名</h2>
+                
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-8 text-left mx-auto max-w-lg">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-circle text-red-500 text-xl"></i>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm text-red-700 font-bold">
+                                重要提醒
+                            </p>
+                            <p class="text-sm text-red-600 mt-1">
+                                請大家在 <span class="font-extrabold underline">12月14日前</span> 完成報名，方便我們統計最終人數與餐廳訂位！
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Google Form Link Button -->
+                <!-- Replace 'https://docs.google.com/forms/...' with your actual form link -->
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSe8XIqIMj73tVk9oTbaso7DiBs7GfbGaO_0VBuC4WkNDpQJBg/viewform?usp=header" target="_blank" class="group relative inline-flex items-center justify-center w-full md:w-auto overflow-hidden rounded-full p-4 px-12 font-bold text-white transition-all duration-300 ease-out hover:scale-105 focus:outline-none focus:ring-4 focus:ring-yellow-400 focus:ring-offset-2">
+                    <span class="absolute inset-0 bg-gradient-to-br from-yellow-500 via-orange-500 to-red-500 opacity-100 transition-opacity duration-300 ease-out"></span>
+                    <span class="relative flex items-center gap-3 text-xl">
+                        <i class="fab fa-google"></i>
+                        填寫 Google 報名表單
+                    </span>
+                </a>
+
+                <p class="mt-6 text-gray-500 text-sm">
+                    期待與您相見，共創新的美好回憶！
+                </p>
+                
+                <div class="mt-8 pt-8 border-t border-gray-200 text-gray-400 text-xs">
+                    甲子之會 敬邀
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Three.js Script -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Three.js Scene Setup
+        const scene = new THREE.Scene();
+        // Light fog for depth - adjusted to match new background
+        scene.fog = new THREE.FogExp2(0xe6f0f5, 0.002);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Dandelion Seed Texture (Generated via Canvas)
+        function createDandelionTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; // Increased resolution
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            
+            // Clear
+            ctx.clearRect(0, 0, 128, 128);
+
+            const centerX = 64;
+            const centerY = 50;
+            const radius = 45;
+
+            // Add glow
+            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+            gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.2)');
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 128, 128);
+
+            // Style for filaments
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.lineWidth = 1.5;
+            
+            // Draw Pappus (fluff)
+            for (let i = 0; i < 40; i++) {
+                const angle = (Math.PI * 2 / 40) * i;
+                const length = radius * (0.6 + Math.random() * 0.4);
+                
+                const x = centerX + Math.cos(angle) * length;
+                const y = centerY + Math.sin(angle) * length;
+                
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            }
+
+            // Draw seed/stem
+            ctx.strokeStyle = 'rgba(240, 230, 200, 0.8)'; // Slightly darker stem
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(centerX, centerY + 50); // Long stem hanging down
+            ctx.stroke();
+
+            // Tiny seed at bottom
+            ctx.fillStyle = 'rgba(160, 120, 80, 0.7)';
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY + 50, 2, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            return texture;
+        }
+
+        const dandelionTexture = createDandelionTexture();
+        
+        // Particles Setup
+        const particlesCount = 200; 
+        const seeds = [];
+        
+        // Material with shadow support simulation
+        const seedMaterial = new THREE.MeshBasicMaterial({ 
+            map: dandelionTexture, 
+            transparent: true, 
+            opacity: 0.9,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        
+        const seedGeo = new THREE.PlaneGeometry(0.8, 0.8); // Slightly larger than leaves
+
+        for (let i = 0; i < particlesCount; i++) {
+            const seed = new THREE.Mesh(seedGeo, seedMaterial);
+            seed.position.set(
+                (Math.random() - 0.5) * 35,
+                (Math.random() - 0.5) * 35,
+                (Math.random() - 0.5) * 20
+            );
+            
+            // Random initial rotation
+            seed.rotation.set(
+                Math.random() * 0.5, // Less X rotation so they stay mostly upright
+                Math.random() * Math.PI,
+                Math.random() * 0.2
+            );
+
+            // Custom properties for animation
+            seed.userData = {
+                fallSpeed: Math.random() * 0.008 + 0.002, // Very slow fall
+                driftSpeed: (Math.random() - 0.5) * 0.02,
+                wobbleOffset: Math.random() * Math.PI * 2,
+                wobbleSpeed: Math.random() * 0.5 + 0.5,
+                radius: Math.random() * 20 + 10 // For spiral movement
+            };
+            scene.add(seed);
+            seeds.push(seed);
+        }
+
+        camera.position.z = 5;
+
+        // Mouse Interaction
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetX = 0;
+        let targetY = 0;
+
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX - window.innerWidth / 2) * 0.001;
+            mouseY = (event.clientY - window.innerHeight / 2) * 0.001;
+        });
+
+        // Animation Loop
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            targetX = mouseX * 0.5; // Less camera movement
+            targetY = mouseY * 0.5;
+
+            // Smooth camera movement
+            camera.rotation.y += 0.02 * (targetX - camera.rotation.y);
+            camera.rotation.x += 0.02 * (targetY - camera.rotation.x);
+
+            // Animate Dandelion Seeds
+            seeds.forEach(seed => {
+                const u = seed.userData;
+
+                // 1. Slow drift downwards
+                seed.position.y -= u.fallSpeed;
+                
+                // 2. Horizontal drift (Perlin noise simulation using sin/cos)
+                seed.position.x += Math.sin(elapsedTime * u.wobbleSpeed + u.wobbleOffset) * 0.01 + u.driftSpeed;
+                seed.position.z += Math.cos(elapsedTime * u.wobbleSpeed + u.wobbleOffset) * 0.005;
+
+                // 3. Gentle rotation (floating effect)
+                seed.rotation.y += 0.005;
+                seed.rotation.z = Math.sin(elapsedTime + u.wobbleOffset) * 0.1; // Gentle sway
+
+                // 4. Mouse wind effect
+                seed.position.x -= (mouseX * 0.05);
+                seed.position.y -= (mouseY * 0.05);
+
+                // Reset if out of view
+                if (seed.position.y < -15) {
+                    seed.position.y = 15;
+                    seed.position.x = (Math.random() - 0.5) * 35;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // 倒數計時器邏輯
+        function updateCountdown() {
+            // 安全檢查：如果找不到 ID 為 'days' 的元素，就停止執行
+            const daysEl = document.getElementById('days');
+            if (!daysEl) return;
+
+            // 設定目標日期：2026年1月3日 09:30:00
+            const targetDate = new Date('2026-01-03T09:30:00').getTime();
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+
+            if (distance < 0) {
+                document.getElementById('countdown').innerHTML = '<div class="text-2xl font-bold text-yellow-700">活動已開始！</div>';
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            // 補零函數
+            const formatTime = (time) => time < 10 ? `0${time}` : time;
+
+            daysEl.innerText = formatTime(days);
+            document.getElementById('hours').innerText = formatTime(hours);
+            document.getElementById('minutes').innerText = formatTime(minutes);
+            document.getElementById('seconds').innerText = formatTime(seconds);
+        }
+
+        // 每秒更新一次
+        setInterval(updateCountdown, 1000);
+        updateCountdown(); // 立即執行一次避免延遲
+
+        // 音樂與歡迎畫面邏輯
+        const music = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('music-control');
+        const musicIcon = document.getElementById('music-icon');
+        const musicBtnContainer = musicBtn.querySelector('.w-14'); // 按鈕本身
+        const welcomeOverlay = document.getElementById('welcome-overlay');
+        const enterBtn = document.getElementById('enter-btn');
+        let isPlaying = false;
+
+        // Lightbox 相關邏輯
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const lightboxCaption = document.getElementById('lightbox-caption');
+        const lightboxClose = document.getElementById('lightbox-close');
+
+        // 選擇所有帶有 lightbox-trigger 類別的元素
+        document.querySelectorAll('.lightbox-trigger').forEach(trigger => {
+            trigger.addEventListener('click', () => {
+                const sourceImg = trigger.querySelector('img');
+                const caption = trigger.getAttribute('data-caption') || '';
+                
+                if(sourceImg) {
+                    lightboxImg.src = sourceImg.src;
+                    if(lightboxCaption) lightboxCaption.innerText = caption;
+                    
+                    lightbox.classList.remove('hidden');
+                    // 使用 setTimeout 確保 display: block 生效後再觸發 opacity transition
+                    setTimeout(() => {
+                        lightbox.classList.remove('opacity-0');
+                        lightboxImg.classList.remove('scale-95');
+                        lightboxImg.classList.add('scale-100');
+                    }, 10);
+                }
+            });
+        });
+
+        // 關閉 Lightbox 函數
+        const closeLightbox = () => {
+            lightbox.classList.add('opacity-0');
+            lightboxImg.classList.remove('scale-100');
+            lightboxImg.classList.add('scale-95');
+            setTimeout(() => {
+                lightbox.classList.add('hidden');
+            }, 300); // 等待 transition 結束
+        };
+
+        // 綁定關閉事件
+        if (lightboxClose) {
+            lightboxClose.addEventListener('click', (e) => {
+                e.stopPropagation(); // 避免冒泡
+                closeLightbox();
+            });
+        }
+
+        if (lightbox) {
+            lightbox.addEventListener('click', (e) => {
+                // 點擊背景（非圖片本身）時關閉
+                if (e.target === lightbox || e.target.closest('#lightbox-close')) {
+                    closeLightbox();
+                }
+            });
+        }
+
+        // 切換音樂播放狀態的函數
+        function toggleMusic() {
+            if (isPlaying) {
+                music.pause();
+                musicIcon.classList.remove('fa-pause');
+                musicIcon.classList.add('fa-music');
+                musicBtnContainer.classList.remove('music-spin');
+                musicBtnContainer.style.transform = 'rotate(0deg)';
+                isPlaying = false;
+            } else {
+                music.play().then(() => {
+                    // 播放成功
+                    musicIcon.classList.remove('fa-music');
+                    musicIcon.classList.add('fa-pause');
+                    musicBtnContainer.classList.add('music-spin');
+                    isPlaying = true;
+                }).catch(e => {
+                    console.log("播放失敗:", e);
+                });
+            }
+        }
+
+        // 音樂控制按鈕點擊事件
+        musicBtn.addEventListener('click', toggleMusic);
+
+        // 進入按鈕點擊事件
+        enterBtn.addEventListener('click', () => {
+            // 1. 嘗試播放音樂
+            if (!isPlaying) {
+                toggleMusic();
+            }
+            
+            // 2. 顯示右下角音樂控制按鈕
+            musicBtn.classList.remove('hidden');
+            setTimeout(() => {
+                musicBtn.classList.remove('opacity-0');
+            }, 100);
+
+            // 3. 淡出歡迎畫面
+            welcomeOverlay.style.opacity = '0';
+            setTimeout(() => {
+                welcomeOverlay.style.display = 'none';
+            }, 1000); // 等待淡出動畫結束
+        });
+    </script>
+</body>
+</html>
